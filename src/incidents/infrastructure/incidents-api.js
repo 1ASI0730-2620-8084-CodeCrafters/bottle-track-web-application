@@ -34,6 +34,14 @@ export class IncidentsApi extends BaseApi {
         return this.http.post(`${incidentsEndpointPath}/${incidentId}/evidences`, evidenceResource);
     }
 
+    startIncidentReview(incidentId) {
+        return this.http.post(`${incidentsEndpointPath}/${incidentId}/reviews`);
+    }
+
+    closeIncident(incidentId) {
+        return this.http.post(`${incidentsEndpointPath}/${incidentId}/closures`);
+    }
+
     resolveIncident(incidentId, resolution) {
         return this.http.post(`${incidentsEndpointPath}/${incidentId}/resolutions`, { resolution });
     }
