@@ -106,8 +106,23 @@ const useMonitoringStore = defineStore('monitoring', () => {
         devicesLoaded.value = true;
     }
 
-    function updateSafeRange() {
-        return comingSoon();
+    async function updateSafeRange(device, range) {
+        isSaving.value = true;
+        try {
+            const { data } = await monitoringApi.configureSafeRange(device.id, {
+                safeTemperatureMin: range.safeTemperatureMin,
+                safeTemperatureMax: range.safeTemperatureMax,
+                impactThreshold: range.impactThreshold
+            });
+            device.safeTemperatureMin = data.safeTemperatureMin;
+            device.safeTemperatureMax = data.safeTemperatureMax;
+            device.impactThreshold = data.impactThreshold;
+            return null;
+        } catch (error) {
+            return 'range-not-saved';
+        } finally {
+            isSaving.value = false;
+        }
     }
 
     function reportIncidentFromAlert() {

@@ -467,6 +467,7 @@
             },
             "errors": {
                 "range-required": "Completa los tres valores.",
+                "range-not-saved": "No se pudo guardar el rango seguro.",
                 "minimum-not-below-maximum": "La temperatura mínima debe ser menor que la máxima.",
                 "threshold-not-positive": "El umbral de golpes debe ser mayor que cero.",
                 "request-failed": "No pudimos guardar los cambios. Inténtalo de nuevo."
