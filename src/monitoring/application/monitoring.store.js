@@ -6,10 +6,6 @@ import { MonitoringAssembler } from '../infrastructure/monitoring.assemblers.js'
 
 const monitoringApi = new MonitoringApi();
 
-function comingSoon() {
-    return Promise.resolve('coming-soon');
-}
-
 function latestOf(readingResources) {
     let latest = null;
     readingResources.forEach(reading => {
@@ -125,8 +121,14 @@ const useMonitoringStore = defineStore('monitoring', () => {
         }
     }
 
-    function reportIncidentFromAlert() {
-        return comingSoon();
+    async function reportIncidentFromAlert(alert, { reportedBy, description }) {
+        try {
+            const resource = MonitoringAssembler.toIncidentResourceFromAlert(alert, reportedBy, description);
+            await monitoringApi.createIncident(resource);
+        } catch (error) {
+            return 'incident-not-reported';
+        }
+        return acknowledgeAlert(alert, reportedBy);
     }
 
     return {
