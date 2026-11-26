@@ -10,6 +10,14 @@ function comingSoon() {
     return Promise.resolve('coming-soon');
 }
 
+function latestOf(readingResources) {
+    let latest = null;
+    readingResources.forEach(reading => {
+        if (!latest || reading.recordedAt > latest.recordedAt) latest = reading;
+    });
+    return latest;
+}
+
 const useMonitoringStore = defineStore('monitoring', () => {
     const organizationId = computed(() => currentOrganizationId());
     const userId = computed(() => currentUserId());
@@ -19,13 +27,39 @@ const useMonitoringStore = defineStore('monitoring', () => {
     const isSaving = ref(false);
     const devices = ref([]);
     const devicesLoaded = ref(false);
-    const isDashboardComingSoon = ref(true);
 
     const pendingAlerts = computed(() => alerts.value.filter(alert => !alert.isAcknowledged));
 
-    async function fetchMonitoring() {
-        monitoredOperations.value = [];
-        alerts.value = [];
+    async function fetchMonitoring(organizationId) {
+        monitoringLoaded.value = false;
+        const [{ data: operationResources }, { data: vehicles }, { data: deviceResources }] = await Promise.all([
+            monitoringApi.getOperations(organizationId),
+            monitoringApi.getVehicles(organizationId),
+            monitoringApi.getAllDevices()
+        ]);
+
+        const onRoute = operationResources.filter(operation => operation.status === 'dispatched' || operation.status === 'in_progress');
+        monitoredOperations.value = await Promise.all(onRoute.map(async operation => {
+            const vehicle = vehicles.find(item => item.id === operation.vehicleId);
+            const device = deviceResources.find(item => item.vehicleId === operation.vehicleId);
+            let latestReading = null;
+            if (device) {
+                const { data: readings } = await monitoringApi.getReadingsByDevice(device.id);
+                latestReading = latestOf(readings.filter(reading => reading.transportOperationId === operation.id));
+            }
+            return MonitoringAssembler.toMonitoredOperation(operation, vehicle, device, latestReading);
+        }));
+
+        const vehicleIds = vehicles.map(vehicle => vehicle.id);
+        const organizationDevices = deviceResources.filter(device => vehicleIds.includes(device.vehicleId));
+        const responses = await Promise.all(organizationDevices.map(device => monitoringApi.getAlertsByDevice(device.id)));
+        const alertResources = [];
+        responses.forEach(response => response.data.forEach(resource => alertResources.push(resource)));
+        alerts.value = alertResources.map(resource => {
+            const operation = operationResources.find(item => item.id === resource.transportOperationId);
+            return MonitoringAssembler.toAlert(resource, operation ? operation.code : '');
+        });
+        alerts.value.sort((first, second) => second.raisedAt.localeCompare(first.raisedAt));
         monitoringLoaded.value = true;
     }
 
@@ -76,7 +110,6 @@ const useMonitoringStore = defineStore('monitoring', () => {
         alerts,
         pendingAlerts,
         monitoringLoaded,
-        isDashboardComingSoon,
         isSaving,
         fetchMonitoring,
         simulateReading,
