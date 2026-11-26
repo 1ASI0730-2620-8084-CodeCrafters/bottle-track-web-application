@@ -3,30 +3,37 @@ import { Alert, IoTDevice, MonitoredOperation, SensorReading } from '../domain/m
 const IOT_ALERT_SOURCE = 'iot_alert';
 
 export class MonitoringAssembler {
-    static toMonitoredOperation(operation, { vehicles, devices, latestReadings }) {
-        const vehicle = vehicles.find(item => item.id === operation.vehicleId);
-        const deviceResource = devices.find(device => device.vehicleId === operation.vehicleId);
-        const readingResource = latestReadings[operation.id];
+    static toUtcDate(value) {
+        if (!value || value.endsWith('Z')) return value;
+        return `${value}Z`;
+    }
+
+    static toReading(resource) {
+        const reading = new SensorReading(resource);
+        reading.recordedAt = this.toUtcDate(resource.recordedAt);
+        return reading;
+    }
+
+    static toMonitoredOperation(operation, vehicle, deviceResource, latestReadingResource) {
         return new MonitoredOperation({
             operationId: operation.id,
             operationCode: operation.code,
             description: operation.description,
-            vehiclePlateNumber: vehicle?.plateNumber ?? '',
+            vehiclePlateNumber: vehicle ? vehicle.plateNumber : '',
             device: deviceResource ? new IoTDevice(deviceResource) : null,
-            latestReading: readingResource ? new SensorReading(readingResource) : null
+            latestReading: latestReadingResource ? this.toReading(latestReadingResource) : null
         });
     }
 
     static toDevice(resource, vehicles) {
         const vehicle = vehicles.find(item => item.id === resource.vehicleId);
-        return new IoTDevice({ ...resource, vehiclePlateNumber: vehicle?.plateNumber ?? '' });
+        const device = new IoTDevice(resource);
+        device.vehiclePlateNumber = vehicle ? vehicle.plateNumber : '';
+        return device;
     }
 
-    static toIncidentResourceFromAlert(alert, { reportedBy, description, latestIncident }) {
-        const lastNumber = Number(latestIncident?.code.replace(/\D/g, '')) || 0;
+    static toIncidentResourceFromAlert(alert, reportedBy, description) {
         return {
-            id: crypto.randomUUID(),
-            code: `INC-${String(lastNumber + 1).padStart(4, '0')}`,
             transportOperationId: alert.transportOperationId,
             deliveryStopId: null,
             reportedBy,
@@ -34,31 +41,36 @@ export class MonitoringAssembler {
             type: alert.incidentType,
             severity: 'high',
             description,
-            affectedQuantity: 0,
-            status: 'reported',
-            resolution: null,
-            reportedAt: new Date().toISOString(),
-            resolvedAt: null
+            affectedQuantity: 0
         };
     }
 
-    static toAlert(resource, operations) {
-        const operation = operations.find(item => item.id === resource.transportOperationId);
-        return new Alert({ ...resource, operationCode: operation?.code ?? '' });
+    static toAlert(resource, operationCode) {
+        const alert = new Alert(resource);
+        alert.raisedAt = this.toUtcDate(resource.raisedAt);
+        alert.operationCode = operationCode;
+        return alert;
     }
 
     static toSimulatedReadingResource(monitoredOperation) {
+        const device = monitoredOperation.device;
         const previous = monitoredOperation.latestReading;
         const isRiskyReading = Math.random() < 0.35;
-        const temperatureCelsius = isRiskyReading ? 26 + Math.random() * 4 : 6 + Math.random() * 10;
-        const impactForce = isRiskyReading && Math.random() < 0.5 ? 2.6 + Math.random() * 2 : Math.random() * 1.5;
+        const range = device.safeTemperatureMax - device.safeTemperatureMin;
+        let temperatureCelsius = device.safeTemperatureMin + range * (0.2 + Math.random() * 0.6);
+        let impactForce = device.impactThreshold * Math.random() * 0.6;
+        if (isRiskyReading) {
+            temperatureCelsius = device.safeTemperatureMax + 1 + Math.random() * 4;
+            if (Math.random() < 0.5) impactForce = device.impactThreshold + 0.2 + Math.random() * 2;
+        }
+        const latitude = previous && previous.latitude !== null ? previous.latitude : -12.0464;
+        const longitude = previous && previous.longitude !== null ? previous.longitude : -77.0428;
         return {
-            id: crypto.randomUUID(),
-            iotDeviceId: monitoredOperation.device.id,
+            iotDeviceId: device.id,
             transportOperationId: monitoredOperation.operationId,
             recordedAt: new Date().toISOString(),
-            latitude: Number(((previous?.latitude ?? -12.0464) - Math.random() * 0.004).toFixed(6)),
-            longitude: Number(((previous?.longitude ?? -77.0428) - Math.random() * 0.004).toFixed(6)),
+            latitude: Number((latitude - Math.random() * 0.004).toFixed(6)),
+            longitude: Number((longitude - Math.random() * 0.004).toFixed(6)),
             temperatureCelsius: Number(temperatureCelsius.toFixed(1)),
             impactForce: Number(impactForce.toFixed(2))
         };
@@ -66,13 +78,9 @@ export class MonitoringAssembler {
 
     static toAlertResource(reading, type) {
         return {
-            id: crypto.randomUUID(),
             iotDeviceId: reading.iotDeviceId,
             transportOperationId: reading.transportOperationId,
-            type,
-            raisedAt: reading.recordedAt,
-            acknowledgedBy: null,
-            acknowledgedAt: null
+            type
         };
     }
 }
