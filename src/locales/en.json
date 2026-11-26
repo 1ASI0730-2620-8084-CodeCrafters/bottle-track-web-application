@@ -467,6 +467,7 @@
             },
             "errors": {
                 "range-required": "Complete the three values.",
+                "range-not-saved": "The safe range could not be saved.",
                 "minimum-not-below-maximum": "The minimum temperature must be lower than the maximum.",
                 "threshold-not-positive": "The impact threshold must be greater than zero.",
                 "request-failed": "We could not save the changes. Try again."
