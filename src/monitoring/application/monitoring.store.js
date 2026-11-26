@@ -63,8 +63,24 @@ const useMonitoringStore = defineStore('monitoring', () => {
         monitoringLoaded.value = true;
     }
 
-    function simulateReading() {
-        return Promise.resolve({ alertTypes: [], error: 'coming-soon' });
+    async function simulateReading(monitoredOperation) {
+        isSaving.value = true;
+        try {
+            const resource = MonitoringAssembler.toSimulatedReadingResource(monitoredOperation);
+            const { data } = await monitoringApi.createReading(resource);
+            const reading = MonitoringAssembler.toReading(data);
+            monitoredOperation.latestReading = reading;
+            const alertTypes = monitoredOperation.device.evaluate(reading);
+            for (const type of alertTypes) {
+                const response = await monitoringApi.createAlert(MonitoringAssembler.toAlertResource(reading, type));
+                alerts.value.unshift(MonitoringAssembler.toAlert(response.data, monitoredOperation.operationCode));
+            }
+            return { alertTypes, error: null };
+        } catch (error) {
+            return { alertTypes: [], error: 'request-failed' };
+        } finally {
+            isSaving.value = false;
+        }
     }
 
     async function acknowledgeAlert(alert, acknowledgedBy) {
