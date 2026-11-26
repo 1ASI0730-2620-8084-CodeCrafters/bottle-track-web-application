@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import { currentOrganizationId, currentUserId } from '../../iam/application/iam.facade.js';
+import { INCIDENT_STATUSES } from '../domain/model/incident.entity.js';
 import { IncidentsApi } from '../infrastructure/incidents-api.js';
 import { IncidentAssembler, EvidenceAssembler } from '../infrastructure/incident.assembler.js';
 
@@ -92,11 +93,20 @@ const useIncidentsStore = defineStore('incidents', () => {
         });
     }
 
+    function sendTransition(command) {
+        if (command.nextStatus === INCIDENT_STATUSES.UNDER_REVIEW) {
+            return incidentsApi.startIncidentReview(command.incident.id);
+        }
+        if (command.nextStatus === INCIDENT_STATUSES.CLOSED) {
+            return incidentsApi.closeIncident(command.incident.id);
+        }
+        return incidentsApi.resolveIncident(command.incident.id, command.resolution);
+    }
+
     function advanceIncident(command) {
         return runSaving(async () => {
             if (!command.isValid) return 'invalid-transition';
-            if (command.nextStatus !== 'resolved') return 'coming-soon';
-            const { data } = await incidentsApi.resolveIncident(command.incident.id, command.resolution);
+            const { data } = await sendTransition(command);
             const updated = IncidentAssembler.toEntityFromResource(data, operations.value);
             incidents.value = incidents.value.map(incident => (incident.id === updated.id ? updated : incident));
             return null;
