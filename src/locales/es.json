@@ -186,6 +186,7 @@
                 "not_delivered": "No entregado"
             },
             "problem": {
+                "default-description": "Problema reportado por la bodega al recibir el pedido.",
                 "title": "Reportar un problema de recepción",
                 "type": "Tipo de problema",
                 "type-placeholder": "Selecciona el problema",
