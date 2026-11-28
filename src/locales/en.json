@@ -186,6 +186,7 @@
                 "not_delivered": "Not delivered"
             },
             "problem": {
+                "default-description": "Problem reported by the delivery point on reception.",
                 "title": "Report a reception problem",
                 "type": "Problem type",
                 "type-placeholder": "Select the problem",
