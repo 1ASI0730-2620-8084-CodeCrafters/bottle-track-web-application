@@ -186,6 +186,7 @@
                 "not_delivered": "No entregado"
             },
             "problem": {
+                "default-description": "Problema reportado por la bodega al recibir el pedido.",
                 "title": "Reportar un problema de recepción",
                 "type": "Tipo de problema",
                 "type-placeholder": "Selecciona el problema",
@@ -339,12 +340,6 @@
             "required": "Este campo es obligatorio.",
             "failure": "No pudimos guardar los cambios. Inténtalo de nuevo."
         },
-        "coming-soon": {
-            "title": "Próximamente",
-            "detail": "Esta función estará disponible en la siguiente versión de BottleTrack.",
-            "monitoring": "Próximamente: el monitoreo en vivo de las operaciones, con sus lecturas y alertas, estará disponible en la siguiente versión de BottleTrack.",
-            "tracking": "Próximamente: el seguimiento de tus pedidos y el reporte de problemas de recepción estarán disponibles en la siguiente versión de BottleTrack."
-        },
         "footer": {
             "website": "Conoce más sobre BottleTrack en nuestro sitio web"
         }
@@ -467,6 +462,7 @@
             },
             "errors": {
                 "range-required": "Completa los tres valores.",
+                "range-not-saved": "No se pudo guardar el rango seguro.",
                 "minimum-not-below-maximum": "La temperatura mínima debe ser menor que la máxima.",
                 "threshold-not-positive": "El umbral de golpes debe ser mayor que cero.",
                 "request-failed": "No pudimos guardar los cambios. Inténtalo de nuevo."

@@ -186,6 +186,7 @@
                 "not_delivered": "Not delivered"
             },
             "problem": {
+                "default-description": "Problem reported by the delivery point on reception.",
                 "title": "Report a reception problem",
                 "type": "Problem type",
                 "type-placeholder": "Select the problem",
@@ -339,12 +340,6 @@
             "required": "This field is required.",
             "failure": "We could not save the changes. Try again."
         },
-        "coming-soon": {
-            "title": "Coming soon",
-            "detail": "This feature will be available in the next release of BottleTrack.",
-            "monitoring": "Coming soon: live monitoring of your operations, with their readings and alerts, will be available in the next release of BottleTrack.",
-            "tracking": "Coming soon: tracking your orders and reporting reception problems will be available in the next release of BottleTrack."
-        },
         "footer": {
             "website": "Learn more about BottleTrack on our website"
         }
@@ -467,6 +462,7 @@
             },
             "errors": {
                 "range-required": "Complete the three values.",
+                "range-not-saved": "The safe range could not be saved.",
                 "minimum-not-below-maximum": "The minimum temperature must be lower than the maximum.",
                 "threshold-not-positive": "The impact threshold must be greater than zero.",
                 "request-failed": "We could not save the changes. Try again."
