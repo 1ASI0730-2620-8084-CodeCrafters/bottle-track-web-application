@@ -53,8 +53,9 @@ const useIamStore = defineStore('iam', () => {
             }
             startSession(user, signInResource.token);
             return true;
-        } catch {
-            signInError.value = 'service-unavailable';
+        } catch (error) {
+            const isRejected = error.response && error.response.status === 401;
+            signInError.value = isRejected ? 'invalid-credentials' : 'service-unavailable';
             return false;
         } finally {
             isSigningIn.value = false;
